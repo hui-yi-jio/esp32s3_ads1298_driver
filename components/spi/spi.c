@@ -7,9 +7,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #define START  9
-#define PMISO  11
+#define PMISO  13
 #define SCLK   12
-#define PMOSI  13
+#define PMOSI  11
 #define DRDY   14 
 #define CS     10
 #define RESET  21
@@ -81,19 +81,20 @@ static i32 sign24(u32 v) {
 	return (i32)v;
 }
 void ads1298_init(){
+	gpio_set_level(RESET, 0);
+	vTaskDelay(10);
 	gpio_set_level(RESET, 1);
 	gpio_set_level(START, 0);
 	gpio_set_level(CS, 0);
 	u8 tx[] = {
 		0x11,
-		0x41,0x0E,0xC4,0x02,0x58,0x00,
+		0x41,0x10,0xC4,0x02,0x58,0x00,
 			0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x01,0x01,0x00,0x00,0x00,
 		0x08,0x10 
 	};
 	for (u8 i = 0; i < sizeof(tx); i++)
 	spi_byte(tx[i]);              
 	gpio_set_level(START, 1);
-			printf("iii\n");
 }
 static void ads1298_read(i32 *a) {
 	u8 tx[27] = {0};
@@ -116,7 +117,6 @@ void gpio_print_task(void *arg)
 	xQueueReset(gpio_evt_queue);
 	while (1) {
 		if (xQueueReceive(gpio_evt_queue, &io_num, portMAX_DELAY)) {
-			printf("jjj\n");
 			i32 raw[8];
 			ads1298_read(raw);
 			for(u8 i = 0;i < 8;i++)
