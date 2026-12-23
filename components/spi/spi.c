@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "spi.h"
+#include "bmi270.h"
 #include "wifi.h"
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
@@ -15,10 +16,6 @@
 #define RESET  21
 static spi_device_handle_t spi_handle;
 static QueueHandle_t gpio_evt_queue = NULL;
-typedef struct __attribute__((packed)) {
-	u32 seq;
-	float val[8];
-} adc_udp_pkt_t;
 
 static u8 spi_byte(u8 tx){
 	u8 rx = 0;
@@ -69,7 +66,7 @@ void spi_dma_init() {
 	};
 	spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_DISABLED);
 	spi_device_interface_config_t devcfg = {
-	    .clock_speed_hz = 1000000,
+	    .clock_speed_hz = 4000000,
 	    .mode = 1,
 	    .spics_io_num = -1,
 	    .queue_size = 4,
@@ -88,7 +85,7 @@ void ads1298_init(){
 	gpio_set_level(CS, 0);
 	u8 tx[] = {
 		0x11,
-		0x41,0x10,0xC4,0x02,0x58,0x00,
+		0x41,0x10,0xC6,0x02,0xDC,0x00,
 			0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x01,0x01,0x00,0x00,0x00,
 		0x08,0x10 
 	};
@@ -109,11 +106,11 @@ static void ads1298_read(i32 *a) {
 	for(u8 i = 0;i < 8;i++)
 		a[i] = sign24(((u32)rx[3*(i+1)] << 16) | ((u32)rx[3*(i+1)+1] << 8) | rx[3*(i+1)+2]);
 }
+adc_udp_pkt_t pkt;
 void gpio_print_task(void *arg)
 {
 	u32 io_num;
 	u32 seq = 0;
-	adc_udp_pkt_t pkt;
 	xQueueReset(gpio_evt_queue);
 	while (1) {
 		if (xQueueReceive(gpio_evt_queue, &io_num, portMAX_DELAY)) {
