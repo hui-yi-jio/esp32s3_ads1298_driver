@@ -86,7 +86,7 @@ void ads1298_init(){
 	u8 tx[] = {
 		0x11,
 		0x41,0x10,0xC6,0x02,0xDC,0x00,
-			0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x60,0x01,0x01,0x00,0x00,0x00,
+			0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x01,0x00,0x00,0x00,
 		0x08,0x10 
 	};
 	for (u8 i = 0; i < sizeof(tx); i++)
@@ -107,6 +107,7 @@ static void ads1298_read(i32 *a) {
 		a[i] = sign24(((u32)rx[3*(i+1)] << 16) | ((u32)rx[3*(i+1)+1] << 8) | rx[3*(i+1)+2]);
 }
 adc_udp_pkt_t pkt;
+bool drdy_flag;
 void gpio_print_task(void *arg)
 {
 	u32 io_num;
@@ -119,7 +120,7 @@ void gpio_print_task(void *arg)
 			for(u8 i = 0;i < 8;i++)
 				pkt.val[i] = (float)raw[i] * 0x1p-23f;
 			pkt.seq = ++seq;
-			wifi_udp_send(&pkt, sizeof(pkt));
+			drdy_flag = 1;
 		}
 	}
 }

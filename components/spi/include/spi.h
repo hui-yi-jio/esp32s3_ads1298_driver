@@ -9,6 +9,7 @@ typedef struct __attribute__((packed)) {
 	float i2[6];
 } adc_udp_pkt_t;
 extern adc_udp_pkt_t pkt;
+extern bool drdy_flag;
 void gpio_init();
 void spi_dma_init(); 
 void ads1298_init();
