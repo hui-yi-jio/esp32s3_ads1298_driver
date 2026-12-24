@@ -7,6 +7,7 @@
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "esp_rom_sys.h"
 #define START  9
 #define PMISO  13
 #define SCLK   12
@@ -77,20 +78,42 @@ static i32 sign24(u32 v) {
 	if (v & 0x800000u) v |= 0xFF000000u;
 	return (i32)v;
 }
+static void ads1298_read_regs(u8 addr, u8 *out, u8 n)
+{
+	spi_byte(0x20 | (addr & 0x1F));   /* RREG opcode 1 */
+	esp_rom_delay_us(3);
+	spi_byte(n - 1);                  /* opcode 2: count - 1 */
+	esp_rom_delay_us(3);
+	for (u8 i = 0; i < n; i++) {
+		out[i] = spi_byte(0x00);
+		esp_rom_delay_us(3);
+	}
+}
 void ads1298_init(){
 	gpio_set_level(RESET, 0);
 	vTaskDelay(10);
 	gpio_set_level(RESET, 1);
+	esp_rom_delay_us(20);        
 	gpio_set_level(START, 0);
 	gpio_set_level(CS, 0);
+	spi_byte(0x11);                   
+	esp_rom_delay_us(10);             
 	u8 tx[] = {
-		0x11,
 		0x41,0x10,0xC6,0x02,0xDC,0x00,
-			0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x01,0x00,0x00,0x00,
-		0x08,0x10 
+		0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x01,0x00,0x00,0x00,
 	};
-	for (u8 i = 0; i < sizeof(tx); i++)
-	spi_byte(tx[i]);              
+	for (u8 i = 0; i < sizeof(tx); i++) {
+		spi_byte(tx[i]);
+		esp_rom_delay_us(3);
+	}
+	esp_rom_delay_us(10);
+	u8 id = 0, cfg[3] = {0};
+	ads1298_read_regs(0x00, &id, 1);
+	ads1298_read_regs(0x01, cfg, 3);
+	spi_byte(0x08);                  
+	esp_rom_delay_us(10);
+	spi_byte(0x10);                 
+	esp_rom_delay_us(10);
 	gpio_set_level(START, 1);
 }
 static void ads1298_read(i32 *a) {
@@ -113,6 +136,7 @@ void gpio_print_task(void *arg)
 	u32 io_num;
 	u32 seq = 0;
 	xQueueReset(gpio_evt_queue);
+	ads1298_init();
 	while (1) {
 		if (xQueueReceive(gpio_evt_queue, &io_num, portMAX_DELAY)) {
 			i32 raw[8];

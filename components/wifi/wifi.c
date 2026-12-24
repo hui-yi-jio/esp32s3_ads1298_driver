@@ -15,13 +15,14 @@ static float s_imu[6];
 static bool s_imu_valid;
 static SemaphoreHandle_t s_imu_mutex;
 
-#define UDP_RX_PORT 10455          // 建议与发送端口区分，也可同用 10454
+#define UDP_RX_PORT 10455       
 #define EXPECTED_SRC_IP "192.168.4.10"
 #define FLOAT_COUNT 6
 #define EXPECTED_BYTES (sizeof(float) * FLOAT_COUNT)
 void wifi_init()
 {
     wifi_init_config_t wcfg = WIFI_INIT_CONFIG_DEFAULT();
+    wcfg.dynamic_tx_buf_num = 128; 
     wifi_config_t ap = {
         .ap = {
             .ssid = "ads1298",
@@ -30,6 +31,8 @@ void wifi_init()
             .channel = 5,
             .max_connection = 4,
             .authmode = WIFI_AUTH_WPA2_PSK,
+            .beacon_interval = 100,
+            .dtim_period = 1,
         },
     };
 
@@ -46,7 +49,8 @@ void wifi_init()
     s_udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     s_dst.sin_family = AF_INET;
     s_dst.sin_port = htons(10454);
-    s_dst.sin_addr.s_addr = inet_addr("255.255.255.255");
+    /* 单播到接收端 PC；500Hz 下广播会受 802.11b 1Mbps 基本速率和 TX 缓冲限制 */
+    s_dst.sin_addr.s_addr = inet_addr("192.168.4.2");
 
     s_imu_mutex = xSemaphoreCreateMutex();
     s_udp_rx = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
