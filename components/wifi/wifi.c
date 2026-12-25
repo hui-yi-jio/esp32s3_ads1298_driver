@@ -28,7 +28,7 @@ void wifi_init()
             .ssid = "ads1298",
             .password = "aaaaaaaa",
             .ssid_len = 0,
-            .channel = 5,
+            .channel = 9,
             .max_connection = 4,
             .authmode = WIFI_AUTH_WPA2_PSK,
             .beacon_interval = 100,
