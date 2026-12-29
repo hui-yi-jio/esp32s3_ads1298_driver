@@ -121,14 +121,7 @@ static bool ads1298_config_and_check(void)
 void ads1298_init(){
 	gpio_set_level(START, 0);
 	gpio_set_level(CS, 0);
-	gpio_set_level(RESET, 0);         /* 上电期间保持复位，等待 VCAP1 充电 */
-
-	/*
-	 * 冷上电时 VCAP1(22uF) 需要充到 >=1.1V 后才能释放复位/写寄存器。
-	 * 内部经约 12.5kOhm 充电，RC ≈ 275ms，1.1V 通常需要 600ms 以上；
-	 * 之前只等 100ms，冷上电时配置写不进去，CONFIG1 保持默认 0x06(250SPS)。
-	 * 烧录/热复位时 ADS1298 一直带电，VCAP1 已充好，所以表现为 500Hz。
-	 */
+	gpio_set_level(RESET, 0);      
 	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	for (int attempt = 0; attempt < 5; attempt++) {
@@ -143,7 +136,6 @@ void ads1298_init(){
 		printf("ADS1298 config failed, retry %d\n", attempt + 1);
 		vTaskDelay(pdMS_TO_TICKS(200));
 	}
-	/* 兜底：即使读回异常也进入 RDATAC，避免上层读不到数据 */
 	spi_byte(0x08);
 	esp_rom_delay_us(10);
 	spi_byte(0x10);
